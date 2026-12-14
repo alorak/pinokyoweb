@@ -42,11 +42,22 @@ try {
   assert.equal(await page.locator('#queue .success').count(), 1);
   assert.equal(await page.locator('#queue audio').count(), 1);
 
+  // Verify the compact controls against the actual generated WAV.
+  const player = page.locator('#queue .waveform-player');
+  await player.locator('.audio-seek:not([disabled])').waitFor();
+  assert.equal(await player.locator('.audio-current').textContent(), '0:00');
+  await player.locator('.audio-forward').click();
+  assert.notEqual(await player.locator('.audio-seek').inputValue(), '0');
+  await player.locator('.audio-restart').click();
+  assert.equal(Number(await player.locator('.audio-seek').inputValue()), 0);
+  await player.locator('.audio-mute').click();
+  assert.equal(await player.locator('.audio-mute').getAttribute('aria-pressed'), 'true');
+  await player.locator('.audio-speed').selectOption('1.25');
   // Exercise the real download button and parse the actual file in Node.
   // Do not fetch blob: URLs in page.evaluate (also subject to CSP).
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout:30000 }),
-    page.locator('#queue button').filter({ hasText:'WAV ↓' }).click()
+    page.locator('#queue .audio-download').click()
   ]);
   assert.equal(await download.failure(), null);
   const b = await readFile(await download.path());
@@ -66,6 +77,32 @@ try {
   assert.ok(data.duration > .3 && data.duration < 30, JSON.stringify(data));
   assert.ok(data.rms > .003, 'Speech should not be silent');
   console.log('Real browser ONNX WAV smoke:', data);
+  // Deterministic timing regression, separate from real inference above.
+  const ui = await browser.newPage({serviceWorkers:'block'});
+  await ui.route('**/worker.js', route => route.fulfill({contentType:'text/javascript',body:`
+    self.onmessage=({data:m})=>{
+      if(m.type==='load')postMessage({type:'ready'});
+      if(m.type==='generate')setTimeout(()=>{
+        const pcm=new Float32Array(24000).fill(.05);
+        postMessage({type:'audio',job:m.job,pcm},[pcm.buffer]);
+        postMessage({type:'done',job:m.job});
+      },10000);
+    };`}));
+  await ui.goto(origin+'/pinokyoweb/');
+  await ui.locator('#text').fill(['Birinci parça.','---','İkinci parça.'].join(String.fromCharCode(10)));
+  await ui.locator('#generate').click();
+  const running=ui.locator('#queue .queue-state.running');
+  await running.waitFor();
+  const first=await running.textContent();
+  // Node-side wait: no page eval or CSP bypass.
+  await new Promise(r=>setTimeout(r,1350));
+  assert.notEqual(await running.textContent(),first,'Generation timer should advance');
+  await ui.locator('#en').click();
+  assert.match(await running.textContent(),/Generating/);
+  await ui.locator('#stop').click();
+  assert.equal(await running.count(),0);
+  assert.equal(await ui.locator('#queue .queue-state').filter({hasText:'Stopped'}).count(),2);
+  await ui.close();
 } catch (e) {
   if (page && !page.isClosed()) {
     for (const id of ['status','detail','queueStatus','queue']) {
