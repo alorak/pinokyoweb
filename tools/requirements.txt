@@ -1,0 +1,7 @@
+numpy==2.2.6
+onnxruntime==1.20.1
+sentencepiece==0.2.1
+soundfile==0.13.1
+scipy==1.15.3
+pocket-tts-turkish==0.1.0
+pocket-tts==3.3.0
