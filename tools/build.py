@@ -219,6 +219,14 @@ def build():
         manifest_data=dict(voice="male_1",rate=24000,files=files,main_state=a,decoder_state=b,tokenizer_test=dict(text=sample,ids=tokenizer.encode(sample)),source_revision=SOURCE_REV,pack_sha256=PACK_SHA)
         (model/"manifest.json").write_text(json.dumps(manifest_data,ensure_ascii=False,indent=2))
         print("Static model assets ready:", sum(p.stat().st_size for p in model.iterdir()),"bytes",flush=True)
+    # Version the service worker from the actual site and model manifest.
+    version = hashlib.sha256()
+    for p in sorted((ROOT/"site").rglob("*")):
+        if p.is_file():
+            version.update(p.read_bytes())
+    version.update((model/"manifest.json").read_bytes())
+    sw = DIST/"sw.js"
+    sw.write_text(sw.read_text().replace("BUILD_VERSION",version.hexdigest()[:16]))
     (DIST/".nojekyll").touch()
 
 if __name__=="__main__":
