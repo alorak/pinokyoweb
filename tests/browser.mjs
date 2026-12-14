@@ -89,7 +89,7 @@ try {
       },10000);
     };`}));
   await ui.goto(origin+'/pinokyoweb/');
-  await ui.locator('#text').fill('Birinci parça.\\n---\\nİkinci parça.');
+  await ui.locator('#text').fill(['Birinci parça.','---','İkinci parça.'].join(String.fromCharCode(10)));
   await ui.locator('#generate').click();
   const running=ui.locator('#queue .queue-state.running');
   await running.waitFor();
