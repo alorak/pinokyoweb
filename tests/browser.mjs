@@ -89,6 +89,19 @@ try {
       },10000);
     };`}));
   await ui.goto(origin+'/pinokyoweb/');
+  // Desktop workspace fits the viewport, even with a long editor and queue.
+  for (const viewport of [{width:1440,height:800},{width:1024,height:600}]) {
+    await ui.setViewportSize(viewport);
+    await ui.locator('#text').fill(Array.from({length:180},(_,i)=>'Satır '+i+' — uzun bir seslendirme metni.').join(String.fromCharCode(10)));
+    const layout=await ui.evaluate(()=>{
+      const editor=document.querySelector('#text'), actions=document.querySelector('.editor .actions'), root=document.scrollingElement;
+      editor.scrollTop=editor.scrollHeight;
+      return {pageHeight:root.scrollHeight,viewportHeight:window.innerHeight,editorHeight:editor.clientHeight,editorScrollHeight:editor.scrollHeight,editorScrollTop:editor.scrollTop,actionsBottom:actions.getBoundingClientRect().bottom};
+    });
+    assert.ok(layout.pageHeight<=layout.viewportHeight+1,JSON.stringify(layout));
+    assert.ok(layout.editorScrollHeight>layout.editorHeight&&layout.editorScrollTop>0,JSON.stringify(layout));
+    assert.ok(layout.actionsBottom<=layout.viewportHeight,JSON.stringify(layout));
+  }
   await ui.locator('#text').fill(['Birinci parça.','---','İkinci parça.'].join(String.fromCharCode(10)));
   await ui.locator('#generate').click();
   const running=ui.locator('#queue .queue-state.running');
@@ -102,6 +115,20 @@ try {
   await ui.locator('#stop').click();
   assert.equal(await running.count(),0);
   assert.equal(await ui.locator('#queue .queue-state').filter({hasText:'Stopped'}).count(),2);
+  await ui.locator('#text').fill(Array.from({length:30},(_,i)=>'Parça '+i).join(String.fromCharCode(10)+'---'+String.fromCharCode(10)));
+  await ui.locator('#generate').click();
+  await ui.locator('#queue .item').last().waitFor({state:'attached'});
+  await ui.locator('#stop').click();
+  const queueLayout=await ui.evaluate(()=>{
+    const queue=document.querySelector('#queue'), root=document.scrollingElement;
+    queue.scrollTop=queue.scrollHeight;
+    return {height:queue.clientHeight,scrollHeight:queue.scrollHeight,scrollTop:queue.scrollTop,pageHeight:root.scrollHeight,viewportHeight:window.innerHeight};
+  });
+  assert.ok(queueLayout.scrollHeight>queueLayout.height&&queueLayout.scrollTop>0,JSON.stringify(queueLayout));
+  assert.ok(queueLayout.pageHeight<=queueLayout.viewportHeight+1,JSON.stringify(queueLayout));
+  await ui.setViewportSize({width:390,height:780});
+  const mobile=await ui.evaluate(()=>({height:document.scrollingElement.scrollHeight,viewport:innerHeight,overflow:getComputedStyle(document.body).overflowY}));
+  assert.ok(mobile.height>mobile.viewport&&mobile.overflow!=='hidden',JSON.stringify(mobile));
   await ui.close();
 } catch (e) {
   if (page && !page.isClosed()) {

@@ -40,3 +40,24 @@ body.light .queue-state.error{color:#a22323}
 .audio-speed:focus-visible,.audio-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .audio-error{color:var(--fg);font-size:11px;margin:4px 2px}
 [hidden]{display:none!important}
+
+/* The header's actual height determines the desktop workspace height.
+   Do not estimate it with calc(100dvh - Npx): wrapping and button padding vary. */
+@media (min-width:1001px) and (min-height:421px){
+  html{height:100%;overflow:hidden}
+  body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+  header{flex:0 0 auto}
+  main{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden}
+  main>.panel{min-height:0;max-height:100%}
+  .settings{overflow-y:auto;overscroll-behavior-y:contain}
+  .editor{align-self:stretch;min-height:0;overflow:hidden}
+  .editor>.heading,.editor>.actions{flex:0 0 auto}
+  .editor>textarea{flex:1 1 0;min-height:0;resize:none;overflow-y:auto;overscroll-behavior-y:contain}
+  .results{display:flex;flex-direction:column;overflow:hidden}
+  .results>.heading,.results>#queueStatus,.results>#queueProgress{flex:0 0 auto}
+  .results>#queue{min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
+}
+/* Keep all controls reachable on phones, tablets and very short windows. */
+@media (max-width:1000px),(max-height:420px){
+  .editor>textarea{overflow-y:auto}
+}
