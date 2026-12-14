@@ -3,4 +3,52 @@
 <body><header><strong>Pinokyo Web: <span data-tr="Türkçe Seslendirme" data-en="Turkish TTS">Türkçe Seslendirme</span></strong><div class="top"><button id="en">EN</button><button id="tr" class="accent">TR</button><button id="theme" aria-label="Tema / Theme">◐</button><span id="status" role="status" aria-live="polite">Model yüklenmedi</span></div></header>
 <main><aside class="panel settings"><h2 data-tr="Ses motoru" data-en="Speech engine">Ses motoru</h2><div class="field">Pocket TTS Turkish</div><label data-tr="Hazır ses" data-en="Voice">Hazır ses</label><div class="field">male_1</div><label data-tr="Duygu" data-en="Emotion">Duygu</label><div class="field" data-tr="Sakin" data-en="Calm">Sakin</div><label for="separator" data-tr="Özel ayraç (isteğe bağlı)" data-en="Custom separator (optional)">Özel ayraç (isteğe bağlı)</label><input id="separator" placeholder="---" maxlength="80"><label for="prefix" data-tr="Dosya ön eki" data-en="Filename prefix">Dosya ön eki</label><input id="prefix" value="parca" maxlength="60"><hr><h2 data-tr="Model durumu" data-en="Model status">Model durumu</h2><div class="field">ONNX Runtime · WASM · CPU</div><p class="muted" data-tr="Ses üretimi tamamen cihazında yapılır. İlk kullanımda model dosyaları indirilir. Büyük dosyalar için Wi-Fi önerilir." data-en="Inference runs entirely on your device. Model files are downloaded on first use. Wi-Fi is recommended.">Ses üretimi tamamen cihazında yapılır. İlk kullanımda model dosyaları indirilir. Büyük dosyalar için Wi-Fi önerilir.</p><button id="load" data-tr="Modeli hazırla" data-en="Prepare model">Modeli hazırla</button><progress id="modelProgress" value="0" max="1"></progress><p id="detail" class="muted" role="status"></p><hr><p class="muted"><a href="https://huggingface.co/wite-tech/pocket-tts-turkish" target="_blank" rel="noopener noreferrer">Wite Tech · Pocket TTS Turkish</a><br><a href="./THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">CC BY 4.0 · Attribution</a></p><p class="muted" data-tr="Deneysel sürüm: Python ile ses eşdeğerliği henüz doğrulanmadı." data-en="Experimental: voice parity with Python is not yet verified.">Deneysel sürüm: Python ile ses eşdeğerliği henüz doğrulanmadı.</p></aside>
 <section class="panel editor"><div class="heading"><h1 data-tr="Seslendirme için metin" data-en="Text to speech">Seslendirme için metin</h1><span id="count" class="pill">0 parça</span></div><textarea id="text" aria-label="Seslendirme metni / Text" maxlength="20000" placeholder="Seslendirmek istediğiniz metni yazın…"></textarea><div class="actions"><button id="generate" class="accent" data-tr="Seslendir" data-en="Generate">Seslendir</button><button id="stop" disabled data-tr="Durdur" data-en="Stop">Durdur</button><button id="sample" data-tr="Örnek" data-en="Sample">Örnek</button></div></section>
-<section class="panel results"><div class="heading"><h1 data-tr="Üretim sırası" data-en="Queue">Üretim sırası</h1><button id="downloadAll" disabled data-tr="Tümünü indir" data-en="Download all">Tümünü indir</button></div><p id="queueStatus" class="muted" aria-live="polite">0/0 hazır</p><progress id="queueProgress" value="0" max="1"></progress><div id="queue"></div></section></main><script type="module" src="./app.js"></script></body></html>
+<section class="panel results"><div class="heading"><h1 data-tr="Üretim sırası" data-en="Queue">Üretim sırası</h1><button id="downloadAll" disabled data-tr="Tümünü indir" data-en="Download all">Tümünü indir</button></div><p id="queueStatus" class="muted" aria-live="polite">0/0 hazır</p><progress id="queueProgress" value="0" max="1"></progress><div id="queue"></div></section></main><template id="audioPlayerTemplate">
+  <div class="waveform-player">
+    <audio preload="metadata" hidden></audio>
+    <div class="audio-wave">
+      <svg viewBox="0 0 160 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24H160"/></svg>
+      <svg class="wave-played" viewBox="0 0 160 48" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24H160"/></svg>
+      <input class="audio-seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="Ses konumu" data-i18n-aria-label="audioSeek" disabled>
+    </div>
+    <div class="audio-times">
+      <span class="audio-current">0:00</span><span class="audio-duration">0:00</span>
+    </div>
+    <div class="audio-toolbar">
+      <div class="audio-control-group">
+        <button class="audio-button audio-mute" type="button" title="Sessiz" aria-label="Sessiz" data-i18n-title="mute" data-i18n-aria-label="mute" aria-pressed="false">
+          <svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+          <svg class="muted-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M11 5 6 9H3v6h3l5 4zm5 5 5 5m0-5-5 5"/></svg>
+        </button>
+        <select class="audio-speed" aria-label="Oynatma hızı" title="Oynatma hızı" data-i18n-aria-label="playbackSpeed" data-i18n-title="playbackSpeed">
+          <option value="0.75">0.75×</option><option value="1.0" selected>1.0×</option>
+          <option value="1.1">1.1×</option><option value="1.2">1.2×</option>
+          <option value="1.25">1.25×</option><option value="1.3">1.3×</option>
+          <option value="1.5">1.5×</option><option value="2.0">2.0×</option>
+        </select>
+      </div>
+      <div class="audio-control-group">
+        <button class="audio-button audio-back" type="button" title="5 saniye geri" aria-label="5 saniye geri" data-i18n-title="back5" data-i18n-aria-label="back5">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m22 5-10 7 10 7zm-10 0L2 12l10 7z"/></svg>
+        </button>
+        <button class="audio-button audio-play" type="button" title="Oynat" aria-label="Oynat" data-i18n-title="play" data-i18n-aria-label="play">
+          <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3v18l15-9z"/></svg>
+          <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+        </button>
+        <button class="audio-button audio-forward" type="button" title="5 saniye ileri" aria-label="5 saniye ileri" data-i18n-title="forward5" data-i18n-aria-label="forward5">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="m2 5 10 7-10 7zm10 0 10 7-10 7z"/></svg>
+        </button>
+      </div>
+      <div class="audio-control-group">
+        <button class="audio-button audio-restart" type="button" title="Başa dön" aria-label="Başa dön" data-i18n-title="restart" data-i18n-aria-label="restart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M4 5v6h6M4.4 11a8 8 0 1 1 2 6.6"/></svg>
+        </button>
+        <button type="button" class="audio-button audio-download" title="WAV indir" aria-label="WAV indir" data-i18n-title="downloadWav" data-i18n-aria-label="downloadWav">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="audio-error" role="status" hidden></p>
+  </div>
+</template>
+<script type="module" src="./app.js"></script></body></html>
