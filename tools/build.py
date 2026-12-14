@@ -115,7 +115,19 @@ def manifest(sess, ignored, legacy, supplied=None):
     return result
 
 def init(entries):
-    return {e["input_name"]: np.full(e["shape"], {"nan":np.nan,"ones":1,"zeros":0}[e["fill"]],dtype=DTYPES[e["dtype"]]) for e in entries}
+    result = {}
+    for entry in entries:
+        shape, dtype, fill = entry["shape"], DTYPES[entry["dtype"]], entry["fill"]
+        if fill == "empty":
+            if 0 not in shape:
+                raise ValueError(f"Empty state must have a zero dimension: {entry}")
+            result[entry["input_name"]] = np.empty(shape, dtype=dtype)
+        elif fill in ("nan", "ones", "zeros"):
+            result[entry["input_name"]] = np.full(
+                shape, {"nan": np.nan, "ones": 1, "zeros": 0}[fill], dtype=dtype)
+        else:
+            raise ValueError(f"Unsupported initial state fill: {entry}")
+    return result
 
 def check_names(sess, names, outputs):
     actual = {i.name for i in sess.get_inputs()}
@@ -207,7 +219,10 @@ def build():
         prompt=prompt.detach().cpu().numpy().astype(np.float32)
         if prompt.ndim!=3 or prompt.shape[-1]!=1024 or not np.isfinite(prompt).all():
             raise ValueError("Invalid male_1 conditioning")
+        print("Flow state manifest:", json.dumps(a), flush=True)
+        print("Decoder state manifest:", json.dumps(b), flush=True)
         state=init(a)
+        init(b)
         result=dict(zip([o.name for o in main.get_outputs()],main.run(None,{"sequence":np.empty((1,0,32),np.float32),"text_embeddings":prompt,**state})))
         for i,e in enumerate(a):
             arr=result[e["output_name"]]
